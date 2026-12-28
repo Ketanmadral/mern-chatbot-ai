@@ -15,10 +15,13 @@ const port = Number(process.env.PORT) || 3001;
 app.use(cors({ origin: process.env.CLIENT_ORIGIN || 'http://localhost:5173' }));
 app.use(express.json({ limit: '32kb' }));
 
-app.use('/api', chatRoutes);
+app.use('/api', async (_req, _res, next) => {
+  await connectDB();
+  next();
+}, chatRoutes);
 
-// Serve built React app in production
-if (process.env.NODE_ENV === 'production') {
+// Serve built React app in non-serverless production
+if (process.env.NODE_ENV === 'production' && !process.env.VERCEL) {
   const distPath = path.resolve(__dirname, '../dist');
   app.use(express.static(distPath));
   app.get('*', (_req, res) => {
@@ -33,4 +36,8 @@ async function start() {
   });
 }
 
-start();
+if (!process.env.VERCEL) {
+  start();
+}
+
+export default app;
